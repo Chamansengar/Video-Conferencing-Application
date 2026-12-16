@@ -3,16 +3,30 @@ import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-d
 import { AuthProvider, useAuth } from './context/AuthContext.jsx';
 import Dashboard from './components/Dashboard.jsx';
 import MeetingRoom from './components/MeetingRoom.jsx';
+import {
+  BrandMark,
+  UserIcon,
+  KeyIcon,
+  UserPlusIcon,
+  AlertCircleIcon,
+  CloseIcon,
+  ArrowRightIcon,
+  EyeIcon,
+  EyeOffIcon,
+  LockIcon,
+  VideoIcon,
+  MonitorIcon,
+  RecordDotIcon
+} from './components/Icons.jsx';
 
-// ── Route Guard ──
 function ProtectedRoute({ children }) {
   const { user, isLoading } = useAuth();
 
   if (isLoading) {
     return (
       <div style={{ display: 'flex', height: '100vh', alignItems: 'center', justifyContent: 'center', background: 'var(--bg-primary)', flexDirection: 'column', gap: '16px' }}>
-        <div style={{ width: '48px', height: '48px', borderRadius: '50%', border: '3px solid rgba(139, 92, 246, 0.15)', borderTopColor: 'var(--primary)', animation: 'spin-slow 0.8s linear infinite' }} />
-        <span style={{ fontSize: '0.88rem', color: 'var(--text-secondary)', fontWeight: 500 }}>Decrypting session...</span>
+        <div style={{ width: '42px', height: '42px', borderRadius: '50%', border: '3px solid rgba(124, 58, 237, 0.18)', borderTopColor: 'var(--primary-light)', animation: 'spin-slow 0.8s linear infinite' }} />
+        <span style={{ fontSize: '0.86rem', color: 'var(--text-secondary)', fontWeight: 500 }}>Restoring secure session...</span>
       </div>
     );
   }
@@ -24,10 +38,9 @@ function ProtectedRoute({ children }) {
   return children;
 }
 
-// ── Password Strength Meter ──
 function PasswordStrength({ password }) {
   const strength = useMemo(() => {
-    if (!password) return { level: 0, label: '', color: '' };
+    if (!password) return { level: 0, label: '', color: 'muted', hint: '' };
     let score = 0;
     if (password.length >= 6) score++;
     if (password.length >= 10) score++;
@@ -35,11 +48,11 @@ function PasswordStrength({ password }) {
     if (/[0-9]/.test(password)) score++;
     if (/[^A-Za-z0-9]/.test(password)) score++;
 
-    if (score <= 1) return { level: 1, label: 'Weak', color: 'danger' };
-    if (score <= 2) return { level: 2, label: 'Fair', color: 'warning' };
-    if (score <= 3) return { level: 3, label: 'Good', color: 'warning' };
-    if (score <= 4) return { level: 4, label: 'Strong', color: 'success' };
-    return { level: 5, label: 'Very Strong', color: 'success' };
+    if (score <= 1) return { level: 1, label: 'Weak', color: 'danger', hint: 'Add uppercase, numbers, or symbols' };
+    if (score <= 2) return { level: 2, label: 'Fair', color: 'warning', hint: 'Use 10+ chars for stronger security' };
+    if (score <= 3) return { level: 3, label: 'Good', color: 'warning', hint: 'Add a symbol or number' };
+    if (score <= 4) return { level: 4, label: 'Strong', color: 'success', hint: 'Recommended security' };
+    return { level: 5, label: 'Very Strong', color: 'success', hint: 'High entropy' };
   }, [password]);
 
   if (!password) return null;
@@ -56,26 +69,30 @@ function PasswordStrength({ password }) {
 
   return (
     <>
-      <div className="password-strength">
-        {[0, 1, 2, 3, 4].map(i => <div key={i} className={barClass(i)} />)}
+      <div className="password-strength" aria-label="Password strength">
+        {[0, 1, 2, 3, 4].map((i) => <div key={i} className={barClass(i)} />)}
       </div>
-      <div className="password-strength-label" style={{ color: `var(--${strength.color})` }}>
-        {strength.label}
+      <div className="password-strength-meta">
+        <span style={{ color: `var(--${strength.color})`, fontWeight: 600 }}>{strength.label}</span>
+        <span>{strength.hint}</span>
       </div>
     </>
   );
 }
 
-// ── Auth Portal ──
 function AuthPortal() {
   const { user, login, register, loginAsGuest } = useAuth();
   const [activeTab, setActiveTab] = useState('guest');
-  
+
   const [loginEmail, setLoginEmail] = useState('');
   const [loginPass, setLoginPass] = useState('');
+  const [showLoginPass, setShowLoginPass] = useState(false);
+
   const [regUser, setRegUser] = useState('');
   const [regEmail, setRegEmail] = useState('');
   const [regPass, setRegPass] = useState('');
+  const [showRegPass, setShowRegPass] = useState(false);
+
   const [guestName, setGuestName] = useState('');
   const [errorMsg, setErrorMsg] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -83,6 +100,11 @@ function AuthPortal() {
   if (user) {
     return <Navigate to="/" replace />;
   }
+
+  const switchTab = (tab) => {
+    setActiveTab(tab);
+    setErrorMsg('');
+  };
 
   const handleLogin = async (e) => {
     e.preventDefault();
@@ -126,212 +148,232 @@ function AuthPortal() {
   return (
     <div className="auth-container">
       <div className="auth-card glass-panel slide-up-in">
-        
-        {/* Header */}
         <div className="auth-header">
           <div className="auth-logo">
-            <svg viewBox="0 0 24 24">
-              <path d="M17 10.5V7c0-.55-.45-1-1-1H4c-.55 0-1 .45-1 1v10c0 .55.45 1 1 1h12c.55 0 1-.45 1-1v-3.5l4 4v-11l-4 4z" />
-            </svg>
+            <BrandMark size={34} />
             <span className="gradient-text">Convo</span>
           </div>
-          <p style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', lineHeight: 1.5 }}>
-            High-fidelity peer-to-peer encrypted video calls
+          <p className="auth-subtitle">
+            Encrypted peer-to-peer video conferencing for teams
           </p>
         </div>
 
-        {/* Tabs */}
-        <div className="auth-tab-buttons">
-          <button 
-            type="button" 
-            onClick={() => { setActiveTab('guest'); setErrorMsg(''); }}
+        <div className="auth-tab-buttons" role="tablist" aria-label="Authentication mode">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === 'guest'}
+            onClick={() => switchTab('guest')}
             className={`auth-tab-btn ${activeTab === 'guest' ? 'active' : ''}`}
           >
-            ⚡ Guest
+            <UserIcon size={15} />
+            Guest
           </button>
-          <button 
-            type="button" 
-            onClick={() => { setActiveTab('login'); setErrorMsg(''); }}
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === 'login'}
+            onClick={() => switchTab('login')}
             className={`auth-tab-btn ${activeTab === 'login' ? 'active' : ''}`}
           >
-            🔑 Log In
+            <KeyIcon size={15} />
+            Sign In
           </button>
-          <button 
-            type="button" 
-            onClick={() => { setActiveTab('register'); setErrorMsg(''); }}
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === 'register'}
+            onClick={() => switchTab('register')}
             className={`auth-tab-btn ${activeTab === 'register' ? 'active' : ''}`}
           >
-            🚀 Register
+            <UserPlusIcon size={15} />
+            Register
           </button>
         </div>
 
-        {/* Error */}
         {errorMsg && (
-          <div style={{ 
-            background: 'rgba(239, 68, 68, 0.08)', 
-            border: '1px solid rgba(239, 68, 68, 0.2)', 
-            color: '#fca5a5', 
-            padding: '12px 16px', 
-            borderRadius: 'var(--radius-sm)', 
-            marginBottom: '20px', 
-            fontSize: '0.85rem', 
-            textAlign: 'center',
-            animation: 'fade-in-up 0.3s ease' 
-          }}>
-            ⚠️ {errorMsg}
+          <div className="alert-banner" role="alert">
+            <div className="alert-banner-content">
+              <AlertCircleIcon size={16} />
+              <span>{errorMsg}</span>
+            </div>
+            <button
+              type="button"
+              onClick={() => setErrorMsg('')}
+              className="toast-dismiss"
+              aria-label="Dismiss error"
+            >
+              <CloseIcon size={14} />
+            </button>
           </div>
         )}
 
-        {/* Guest Tab */}
         {activeTab === 'guest' && (
           <form onSubmit={handleGuest} className="slide-up-in">
             <div className="form-group">
-              <label className="form-label">Choose a Display Name</label>
-              <input 
+              <label htmlFor="guest-name-input" className="form-label">Display Name</label>
+              <input
                 id="guest-name-input"
-                type="text" 
-                className="glass-input" 
-                placeholder="Enter display name (e.g. Sumit S.)" 
+                type="text"
+                className="glass-input"
+                placeholder="Enter your name"
                 required
                 value={guestName}
                 onChange={(e) => setGuestName(e.target.value)}
               />
             </div>
-            <button 
+            <button
               id="guest-submit-btn"
-              type="submit" 
-              className="btn-primary" 
-              style={{ width: '100%', marginTop: '10px' }}
+              type="submit"
+              className="btn-primary"
+              style={{ width: '100%', marginTop: '6px' }}
               disabled={isSubmitting}
             >
-              {isSubmitting ? 'Entering Convo...' : (
-                <div style={{display:'flex', alignItems:'center', justifyContent:'center', gap:'8px'}}>
-                  Enter as Guest
-                  <svg width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6"/></svg>
-                </div>
+              {isSubmitting ? 'Entering Workspace...' : (
+                <>
+                  <span>Continue as Guest</span>
+                  <ArrowRightIcon size={16} />
+                </>
               )}
             </button>
           </form>
         )}
 
-        {/* Login Tab */}
         {activeTab === 'login' && (
           <form onSubmit={handleLogin} className="slide-up-in">
             <div className="form-group">
-              <label className="form-label">Email Address</label>
-              <input 
+              <label htmlFor="login-email-input" className="form-label">Email Address</label>
+              <input
                 id="login-email-input"
-                type="email" 
-                className="glass-input" 
-                placeholder="host@domain.com" 
+                type="email"
+                className="glass-input"
+                placeholder="Enter your email"
                 required
                 value={loginEmail}
                 onChange={(e) => setLoginEmail(e.target.value)}
               />
             </div>
             <div className="form-group">
-              <label className="form-label">Password</label>
-              <input 
-                id="login-password-input"
-                type="password" 
-                className="glass-input" 
-                placeholder="••••••••" 
-                required
-                value={loginPass}
-                onChange={(e) => setLoginPass(e.target.value)}
-              />
+              <label htmlFor="login-password-input" className="form-label">Password</label>
+              <div className="input-action-wrap">
+                <input
+                  id="login-password-input"
+                  type={showLoginPass ? 'text' : 'password'}
+                  className="glass-input"
+                  placeholder="Enter your password"
+                  required
+                  value={loginPass}
+                  onChange={(e) => setLoginPass(e.target.value)}
+                />
+                <button
+                  type="button"
+                  className="input-action-btn"
+                  onClick={() => setShowLoginPass((v) => !v)}
+                  aria-label={showLoginPass ? 'Hide password' : 'Show password'}
+                >
+                  {showLoginPass ? <EyeOffIcon size={16} /> : <EyeIcon size={16} />}
+                </button>
+              </div>
             </div>
-            <button 
+            <button
               id="login-submit-btn"
-              type="submit" 
-              className="btn-primary" 
-              style={{ width: '100%', marginTop: '10px' }}
+              type="submit"
+              className="btn-primary"
+              style={{ width: '100%', marginTop: '6px' }}
               disabled={isSubmitting}
             >
               {isSubmitting ? 'Signing in...' : (
-                <div style={{display:'flex', alignItems:'center', justifyContent:'center', gap:'8px'}}>
-                  Sign In
-                  <svg width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z"/></svg>
-                </div>
+                <>
+                  <span>Sign In to Workspace</span>
+                  <KeyIcon size={16} />
+                </>
               )}
             </button>
           </form>
         )}
 
-        {/* Register Tab */}
         {activeTab === 'register' && (
           <form onSubmit={handleRegister} className="slide-up-in">
             <div className="form-group">
-              <label className="form-label">Username</label>
-              <input 
+              <label htmlFor="register-username-input" className="form-label">Username</label>
+              <input
                 id="register-username-input"
-                type="text" 
-                className="glass-input" 
-                placeholder="sumitsengar" 
+                type="text"
+                className="glass-input"
+                placeholder="Enter username"
                 required
                 value={regUser}
                 onChange={(e) => setRegUser(e.target.value)}
               />
             </div>
             <div className="form-group">
-              <label className="form-label">Email Address</label>
-              <input 
+              <label htmlFor="register-email-input" className="form-label">Email Address</label>
+              <input
                 id="register-email-input"
-                type="email" 
-                className="glass-input" 
-                placeholder="host@domain.com" 
+                type="email"
+                className="glass-input"
+                placeholder="Enter your email"
                 required
                 value={regEmail}
                 onChange={(e) => setRegEmail(e.target.value)}
               />
             </div>
             <div className="form-group">
-              <label className="form-label">Password</label>
-              <input 
-                id="register-password-input"
-                type="password" 
-                className="glass-input" 
-                placeholder="Minimum 6 characters" 
-                required
-                minLength={6}
-                value={regPass}
-                onChange={(e) => setRegPass(e.target.value)}
-              />
+              <label htmlFor="register-password-input" className="form-label">Password</label>
+              <div className="input-action-wrap">
+                <input
+                  id="register-password-input"
+                  type={showRegPass ? 'text' : 'password'}
+                  className="glass-input"
+                  placeholder="Minimum 6 characters"
+                  required
+                  minLength={6}
+                  value={regPass}
+                  onChange={(e) => setRegPass(e.target.value)}
+                />
+                <button
+                  type="button"
+                  className="input-action-btn"
+                  onClick={() => setShowRegPass((v) => !v)}
+                  aria-label={showRegPass ? 'Hide password' : 'Show password'}
+                >
+                  {showRegPass ? <EyeOffIcon size={16} /> : <EyeIcon size={16} />}
+                </button>
+              </div>
               <PasswordStrength password={regPass} />
             </div>
-            <button 
+            <button
               id="register-submit-btn"
-              type="submit" 
-              className="btn-primary" 
-              style={{ width: '100%', marginTop: '10px' }}
+              type="submit"
+              className="btn-primary"
+              style={{ width: '100%', marginTop: '6px' }}
               disabled={isSubmitting}
             >
               {isSubmitting ? 'Creating account...' : (
-                <div style={{display:'flex', alignItems:'center', justifyContent:'center', gap:'8px'}}>
-                  Create Host Account
-                  <svg width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
-                </div>
+                <>
+                  <span>Create Host Account</span>
+                  <ArrowRightIcon size={16} />
+                </>
               )}
             </button>
           </form>
         )}
 
-        {/* Feature Badges */}
         <div className="auth-features">
           <span className="feature-badge">
-            <svg width="12" height="12" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
+            <LockIcon size={12} />
             E2EE
           </span>
           <span className="feature-badge">
-            <svg width="12" height="12" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
+            <VideoIcon size={12} />
             WebRTC P2P
           </span>
           <span className="feature-badge">
-            <svg width="12" height="12" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>
+            <MonitorIcon size={12} />
             Screen Share
           </span>
           <span className="feature-badge">
-            <svg width="12" height="12" fill="currentColor" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/></svg>
+            <RecordDotIcon size={12} />
             Recording
           </span>
         </div>
