@@ -3,7 +3,9 @@ import { io } from 'socket.io-client';
 import { setupSenderE2EE, setupReceiverE2EE } from '../utils/e2ee.js';
 import { createVideoEffectProcessor } from '../utils/videoEffects.js';
 
-const SIGNALING_SERVER = 'http://localhost:5000';
+const SIGNALING_SERVER =
+  import.meta.env.VITE_BACKEND_URL ||
+  (import.meta.env.DEV ? 'http://localhost:5000' : window.location.origin);
 
 export const useWebRTC = (roomId, user, e2eePasscode, options = {}) => {
   const {
